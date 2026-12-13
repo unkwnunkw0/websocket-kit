@@ -108,7 +108,12 @@ public final class WebSocketClient: Sendable {
         assert(["ws", "wss"].contains(scheme))
         let upgradePromise = self.group.any().makePromise(of: Void.self)
         let bootstrap = WebSocketClient.makeBootstrap(on: self.group)
+            #if os(Windows)
+            // NIO has no raw `ChannelOptions.socket` on Windows; the typed option is the same TCP_NODELAY.
+            .channelOption(ChannelOptions.tcpOption(.tcp_nodelay), value: 1)
+            #else
             .channelOption(ChannelOptions.socket(SocketOptionLevel(IPPROTO_TCP), TCP_NODELAY), value: 1)
+            #endif
             .channelInitializer { channel -> EventLoopFuture<Void> in
                 let uri: String
                 var upgradeRequestHeaders = headers
